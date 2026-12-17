@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Copy, Download, Expand, ExternalLink, Hash } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/lib/components/ui/tabs";
 import { Button } from "@/lib/components/ui/button";
@@ -64,7 +64,6 @@ export function PaperTabs({
 		}
 	}
 	
-	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	
@@ -82,7 +81,8 @@ export function PaperTabs({
 			params.set("tab", value);
 		}
 		const qs = params.toString();
-		router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+		// Only the URL changes: a router navigation would re-render the whole page on the server.
+		window.history.replaceState(window.history.state, "", qs ? `${pathname}?${qs}` : pathname);
 	}
 	
 	return (
