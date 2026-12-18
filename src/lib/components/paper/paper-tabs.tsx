@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Copy, Download, Expand, ExternalLink, Hash } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/lib/components/ui/tabs";
@@ -68,20 +68,30 @@ export function PaperTabs({
 	const searchParams = useSearchParams();
 	
 	const tabParam = searchParams.get("tab");
-	let activeTab = TAB_VALUES.includes(tabParam as TabValue) ? (tabParam as TabValue) : "abstract";
-	if (activeTab === "sources" && !hasSources) {
-		activeTab = "abstract";
+	let urlTab: TabValue = TAB_VALUES.includes(tabParam as TabValue) ? (tabParam as TabValue) : "abstract";
+	if (urlTab === "sources" && !hasSources) {
+		urlTab = "abstract";
 	}
 	
+	// The tab lives in local state so switching is instant: all tab contents are already rendered on the client,
+	// and waiting for a router navigation would re-render the whole page on the server first.
+	const [activeTab, setActiveTab] = useState<TabValue>(urlTab);
+	
+	// Follow real navigations that change the URL, e.g. switching the language.
+	useEffect(() => {
+		setActiveTab(urlTab);
+	}, [urlTab]);
+	
 	function handleTabChange(value: string) {
-		const params = new URLSearchParams(searchParams.toString());
+		setActiveTab(value as TabValue);
+		const params = new URLSearchParams(window.location.search);
 		if (value === "abstract") {
 			params.delete("tab");
 		} else {
 			params.set("tab", value);
 		}
 		const qs = params.toString();
-		// Only the URL changes: a router navigation would re-render the whole page on the server.
+		// Only the address bar is updated, so a reload or shared link opens the same tab.
 		window.history.replaceState(window.history.state, "", qs ? `${pathname}?${qs}` : pathname);
 	}
 	
